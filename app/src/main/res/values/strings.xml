@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">FKG V20</string>
+    <string name="app_title">FKG V20 Reallabor-Master-Audit</string>
+    <string name="app_subtitle">Fraktale Kausale Geometrie Suite</string>
+    <string name="tab_dashboard">Reallabor &amp; Bulk</string>
+    <string name="tab_eryq">E R Y Q Rechner</string>
+    <string name="tab_mcmc">Cobaya Inferenz</string>
+    <string name="tab_metrology">Metrologie &amp; Wellen</string>
+    <string name="tab_audit">Master-Audit</string>
+    <string name="tab_ontology">Ontologie</string>
+
+    <!-- Dashboard Strings -->
+    <string name="phase_lock_status">Mechanische Phasenverriegelung</string>
+    <string name="phase_lock_active">Kausale Konvergenz AKTIV</string>
+    <string name="frequency_label">Bulk-Grundtakt</string>
+    <string name="frequency_value">7.50 Hz / 7.83 Hz</string>
+    <string name="msdr_title">m S d R (metrische Stabilität der Raumzeit)</string>
+    <string name="msdr_reference">1.1273 m S d R</string>
+    <string name="flerovium_anchor">Flerovium-298 (3,773 MeV)</string>
+    <string name="thorium_anchor">Thorium-229 Kernuhr (8.338 eV)</string>
+    <string name="myon_anchor">Myon g-2 Kausalanker (Δa_μ)</string>
+    <string name="hurst_label">Hurst-Exponent H = 0.72</string>
+    <string name="bulk_pressure_title">Kurzer-Prinzip (K∞)</string>
+    <string name="bulk_pressure_quote">„Der Druck aus der Unendlichkeit ist die Unendlichkeit“</string>
+    <string name="continuum_state">Kontinuumszustand</string>
+    <string name="deterministic_state">Deterministisch / Mathematisch zwingend</string>
+    <string name="coherence_chain">Kausale Kohärenz-Kette</string>
+    <string name="coherence_closed">Vollständig geschlossen</string>
+
+    <!-- Audit Strings -->
+    <string name="audit_title">FKG V20 Master-Audit &amp; Metrische Kalibrierung</string>
+    <string name="run_audit">Audit-Inspektion durchführen</string>
+    <string name="audit_passed">Causal Fidelity verifiziert</string>
+    <string name="audit_report_title">FKG V20 Reallabor-Audit-Protokoll</string>
+</resources>

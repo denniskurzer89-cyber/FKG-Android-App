@@ -1,0 +1,6 @@
+{
+  "name": "FKG V20",
+  "description": "FKG V20 - Fraktale Kausale Geometrie Reallabor-Master-Audit Suite nach der Einstein-Kurzer-Gleichung (E R Y Q) und dem Kurzer-Prinzip.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
