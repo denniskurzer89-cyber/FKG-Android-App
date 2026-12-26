@@ -180,8 +180,11 @@ fun FktAppRoot(
                     )
                 )
 
-                // Persistentes Universum-Nennzeit Banner mit T_Nenn, Drift, Jahr Null & Gieboldehausen Siegel
-                UniversumNennzeitBanner(snapshot = state.nennzeitSnapshot)
+                // Persistentes Universum-Nennzeit Dual-Clock Banner (Order 633 v2.1)
+                UniversumNennzeitBanner(
+                    snapshot = state.nennzeitSnapshot,
+                    onToggleScalingMode = { viewModel.toggleScalingMode() }
+                )
             }
         },
         bottomBar = {

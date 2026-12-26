@@ -141,11 +141,15 @@ fun OraRegisterScreen(
                             border = androidx.compose.foundation.BorderStroke(1.dp, if (state.isCustomCsvActive) FleroviumAmber else ResonanceGreen)
                         ) {
                             Text(
-                                text = if (state.isCustomCsvActive) "EIGENE CSV" else "735 WERKE",
+                                text = when {
+                                    state.allRegisterEntries.isEmpty() -> "CSV LADEN"
+                                    state.isCustomCsvActive -> "EIGENE CSV (${state.allRegisterEntries.size})"
+                                    else -> "${state.allRegisterEntries.size} WERKE"
+                                },
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
-                                    color = if (state.isCustomCsvActive) FleroviumAmber else ResonanceGreen,
+                                    color = if (state.allRegisterEntries.isEmpty() || state.isCustomCsvActive) FleroviumAmber else ResonanceGreen,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
                                 )
@@ -159,7 +163,11 @@ fun OraRegisterScreen(
                     )
 
                     Text(
-                        text = "Exakt 735 verifizierte Einträge (Nummernkreis 1 bis 839 mit 104 offenen Bereinigungs-Lücken). 501 mit Prüfsumme, 14 mit Order-633-Errata-Vermerk.",
+                        text = if (state.allRegisterEntries.isEmpty()) {
+                            "Keine Register-CSV lokal geladen. Bitte die offizielle Datei fkg_werke_master_register_ab3a148f.csv über „Neue CSV einlesen“ importieren (13 Pflichtspalten)."
+                        } else {
+                            "Geladen: ${state.allRegisterEntries.size} Einträge (Referenz: 735 Werke, Nummernkreis 1–839 mit 104 Lücken, 501 mit Prüfsumme, 14 Order-633-Errata)."
+                        },
                         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                     )
 

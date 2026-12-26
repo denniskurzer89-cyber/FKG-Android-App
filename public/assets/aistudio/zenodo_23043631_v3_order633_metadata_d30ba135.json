@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "title": "Universum-Nennzeit (T_Nenn) & Das Jahr Null der Erkenntnis: Ortsunabhängiges UNT-LC Live-Kopplungsverfahren, Order-633-Ebenentrennung & 1/(2pi)-Entropie-Puffer-Normierung (FKG V20 / Order 633)",
+    "version": "v2.1 (FKG V20 / ORA Governance Order 633 Bereinigte Norm)",
+    "upload_type": "publication",
+    "publication_type": "technicalnote",
+    "publication_date": "2026-12-26",
+    "creators": [
+      {
+        "name": "Kurzer, Dennis",
+        "affiliation": "FKG-Institut für Kontinuum-Integrität und prozedurale Inferenz-Metrologie"
+      }
+    ],
+    "description": "Bereinigtes Erweiterungs-Update (v2.1 unter FKG V20 / ORA Governance Order 633) des Sub-Registers 10.5281/zenodo.23043631, hierarchisch verknüpft mit dem V19/V20-Master-Release (10.5281/zenodo.25027571). Fixiert den Thorium-229-Sollwert verbindlich auf 8,289000 eV (2.004,27 THz) gegenüber dem Reallaborwert 8,355733(2) eV bei 196,000 K (lineare Differenz Delta E_vac = 0,066733 eV bzw. 0,798649 %) und dokumentiert die geometrische 1/(2*pi)-Transformation auf den elastischen Entropie-Puffer E_p (Modellnorm 0,127111 %, MCMC-Istwert 0,12711108 %) sowie die ORA-80/20-Dreikanal-Bilanz (80,000000 % Thermisch-Kinetisches Relief, 19,872889 % Lossless Bulk-Export, 0,127111 % E_p). Trennt strikt zwischen der nuklearen E_p-Ebene (0,127111 %) und der tellurischen T_Nenn-Skalierung (FL-Sek = 7,500000 Hz / 7,830000 Hz = 0,95785440613; 0,330000 Hz Sync-Puffer). Alle freien Parameter sind seit 27.09.2025 unverändert eingefroren (1.135.059.400 Cobaya-MCMC-Samples, R_hat = 0,009700, 7,80 Sigma, m_SdR = 1,127300 rad, Causal Fidelity = 99,872889 % / 99,873000 %).",
+    "access_right": "open",
+    "license": "cc-by-4.0",
+    "language": "deu",
+    "keywords": [
+      "Fraktale Kausale Geometrie",
+      "FKG V20",
+      "FKT V4.4.4",
+      "ORA Governance Order 633",
+      "Universum-Nennzeit",
+      "UNT-LC",
+      "Entropie-Puffer 0.127111%",
+      "1/(2pi)-Transformation",
+      "ORA-80/20-Dreikanal-Bilanz",
+      "Flerovium-298 3.773000 MeV",
+      "Thorium-229 8.289000 eV",
+      "Bony-Puls 26.000000s",
+      "Bulk-Herzschlag 7.500000 Hz",
+      "mSdR 1.127300 rad",
+      "Causal Fidelity 99.872889%"
+    ],
+    "related_identifiers": [
+      {
+        "scheme": "doi",
+        "identifier": "10.5281/zenodo.25027571",
+        "relation": "isSupplementTo",
+        "resource_type": "publication-report"
+      },
+      {
+        "scheme": "doi",
+        "identifier": "10.5281/zenodo.23043631",
+        "relation": "isNewVersionOf",
+        "resource_type": "publication-technicalnote"
+      },
+      {
+        "scheme": "doi",
+        "identifier": "10.5281/zenodo.22866917",
+        "relation": "references",
+        "resource_type": "dataset"
+      },
+      {
+        "scheme": "doi",
+        "identifier": "10.5281/zenodo.22135920",
+        "relation": "references",
+        "resource_type": "dataset"
+      }
+    ],
+    "notes": "Alle freien Modellparameter sind seit dem 27.09.2025 unverändert eingefroren. Order-633-konforme 6-Nachkommastellen-Präzision (3,773000 MeV; 196,000 K; 7,500000 Hz; 7,830000 Hz; 0,330000 Hz; 26,000000 s). Monatliche Blind-Audits mit voller Rohdaten-Transparenz laufen planmäßig bis zur Orbit-Großsimulation im März 2027."
+  }
+}

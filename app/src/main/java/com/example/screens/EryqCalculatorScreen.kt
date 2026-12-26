@@ -373,7 +373,7 @@ fun EryqCalculatorScreen(
                 )
 
                 Text(
-                    text = "Axiomatische Referenz: Das Kurzer-Prinzip (K∞) postuliert, dass die scheinbare Expansion des Raumes aus dem hydrostatischen Gleichgewicht zwischen der 3D-Bran und dem 4D Bulk-Plenum hervorgeht. Bei z = 0 konvergiert wX exakt gegen -0.90.",
+                    text = "Axiomatische Referenz (Order 633 v2.1): Das Kurzer-Prinzip (K∞) schließt die Kausalität über die ORA-80/20-Dreikanal-Bilanz (80,000000 % Thermisch-Kinetisches Relief, 19,872889 % Lossless Bulk-Export ΔS ≡ 0, 0,127111 % Entropie-Puffer E_p aus Th-229 8,289000 eV / 8,355733 eV bei 196,000 K über 1/(2π)). Bei z = 0 konvergiert wX exakt gegen -0,90.",
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp

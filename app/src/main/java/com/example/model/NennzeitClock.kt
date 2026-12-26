@@ -1,71 +1,79 @@
 package com.example.model
 
-import java.util.Calendar
+import com.example.untlcwidget.ScalingMode
+import com.example.untlcwidget.UntLcCalculator
+import com.example.untlcwidget.UntLcState
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 data class NennzeitSnapshot(
-    val nennTimeString: String,         // HH:mm:ss.SSS
-    val driftFormatted: String,         // +%.1fs Drift
-    val nennDateString: String,         // 0000-00-DD
-    val universumsJahrNullFull: String, // 0000-00-DD, HH:mm:ss.SSS Uhr
+    val nennTimeString: String,         // HH:mm:ss
+    val driftFormatted: String,         // -XX.XXX,XX s (kompensierte Drift)
+    val nennDateString: String,         // 0000-00-DDD
+    val universumsJahrNullFull: String, // 0000-00-DDD, HH:mm:ss Uhr
+    val utcMezString: String,           // dd.MM.yyyy HH:mm:ss MEZ/MESZ
+    val nextDayLabel: String,
+    val nextDayTargetMez: String,
+    val countdownFormatted: String,
+    val dayProgressPct: Int,
+    val bonyPhaseSec: Double,
+    val bulkCycleIndex: Int,
+    val bonyProgressPct: Int,
+    val scalingMode: ScalingMode,
     val totalSecondsUTC: Double,
-    val totalSecondsNenn: Double,
     val driftSeconds: Double,
     val daysDiff: Long
 )
 
 object NennzeitClockCalculator {
-    const val FREQ_BULK = 7.50
-    const val FREQ_SCHUMANN = 7.83
-    const val NENN_FAKTOR = FREQ_BULK / FREQ_SCHUMANN // ≈ 0.9578544061302682
-    const val ANCHOR_DATE_UTC = 1786060800000L // 06.08.2026 00:00:00 UTC ≡ Tag 00
+    const val FREQ_BULK = UntLcCalculator.F_BULK_HZ
+    const val FREQ_SCHUMANN = UntLcCalculator.F_SCHUMANN_HZ
+    const val NENN_FAKTOR = UntLcCalculator.FL_SEK_FACTOR // 0.95785440613
+    const val EP_FACTOR = 1.0 - UntLcCalculator.ENTROPY_BUFFER_EP // 0.99872889
+    const val ANCHOR_DATE_UTC = UntLcCalculator.ANCHOR_UTC_MS // 2026-08-06T19:24:30Z
 
-    fun calculate(currentTimeMillis: Long = System.currentTimeMillis()): NennzeitSnapshot {
-        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            timeInMillis = currentTimeMillis
+    fun calculate(
+        currentTimeMillis: Long = System.currentTimeMillis(),
+        scalingMode: ScalingMode = ScalingMode.NUCLEAR_EP
+    ): NennzeitSnapshot {
+        val state: UntLcState = UntLcCalculator.compute(currentTimeMillis, scalingMode)
+        val nennParts = state.nennzeitFormatted.split(", ")
+        val nennDateString = nennParts.getOrNull(0) ?: String.format(Locale.GERMANY, "0000-00-%03d", state.days)
+        val nennTimeString = (nennParts.getOrNull(1) ?: "00:00:00 Uhr").removeSuffix(" Uhr")
+
+        val berlinTz = TimeZone.getTimeZone("Europe/Berlin")
+        val nowDate = Date(currentTimeMillis)
+        val tzLabel = if (berlinTz.inDaylightTime(nowDate)) "MESZ" else "MEZ"
+        val mezFmt = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.GERMANY).apply {
+            timeZone = berlinTz
         }
+        val utcMezString = "${mezFmt.format(nowDate)} $tzLabel"
 
-        val hoursUTC = calendar.get(Calendar.HOUR_OF_DAY)
-        val minsUTC = calendar.get(Calendar.MINUTE)
-        val secsUTC = calendar.get(Calendar.SECOND)
-        val msUTC = calendar.get(Calendar.MILLISECOND)
-
-        val totalSecondsUTC = hoursUTC * 3600.0 + minsUTC * 60.0 + secsUTC + msUTC / 1000.0
-        val totalSecondsNenn = totalSecondsUTC * NENN_FAKTOR
-
-        // Voreilender gravitativer Drift durch Erdschwerefeld (+42,15 ms pro Sekunde)
-        val driftSeconds = totalSecondsUTC - totalSecondsNenn
-        val driftFormatted = String.format(Locale.US, "+%.1fs Drift", driftSeconds)
-
-        val hoursNenn = (totalSecondsNenn / 3600).toInt()
-        val minsNenn = ((totalSecondsNenn % 3600) / 60).toInt()
-        val secsNenn = (totalSecondsNenn % 60).toInt()
-        val msNenn = (((totalSecondsNenn % 60) - secsNenn) * 1000).toInt().coerceIn(0, 999)
-
-        val nennTimeString = String.format(
-            Locale.US,
-            "%02d:%02d:%02d.%03d",
-            hoursNenn,
-            minsNenn,
-            secsNenn,
-            msNenn
+        val driftFormatted = String.format(
+            Locale.GERMANY,
+            "-%,.2f s",
+            state.driftCompensatedSec
         )
-
-        // Universums-Jahr Null Referenzanker (06.08.2026 ≡ Tag 00)
-        val daysDiff = maxOf(0L, (currentTimeMillis - ANCHOR_DATE_UTC) / 86400000L)
-        val nennDateString = String.format(Locale.US, "0000-00-%02d", daysDiff)
-        val universumsJahrNullFull = "$nennDateString, $nennTimeString Uhr"
 
         return NennzeitSnapshot(
             nennTimeString = nennTimeString,
             driftFormatted = driftFormatted,
             nennDateString = nennDateString,
-            universumsJahrNullFull = universumsJahrNullFull,
-            totalSecondsUTC = totalSecondsUTC,
-            totalSecondsNenn = totalSecondsNenn,
-            driftSeconds = driftSeconds,
-            daysDiff = daysDiff
+            universumsJahrNullFull = state.nennzeitFormatted,
+            utcMezString = utcMezString,
+            nextDayLabel = state.nextDayLabel,
+            nextDayTargetMez = state.nextDayTargetMez,
+            countdownFormatted = UntLcCalculator.formatCountdown(state.countdownMillisRemaining),
+            dayProgressPct = state.dayProgressPct,
+            bonyPhaseSec = state.bonyPhaseSec,
+            bulkCycleIndex = state.bulkCycleIndex,
+            bonyProgressPct = state.bonyProgressPct,
+            scalingMode = scalingMode,
+            totalSecondsUTC = state.deltaUtcSec,
+            driftSeconds = state.driftCompensatedSec,
+            daysDiff = state.days
         )
     }
 }

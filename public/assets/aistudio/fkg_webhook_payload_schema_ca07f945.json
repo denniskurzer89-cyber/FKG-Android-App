@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FKG_V20_Audit_Webhook_Payload_Order633",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_type",
+    "timestamp_utc",
+    "timestamp_t_nenn",
+    "scaling_mode",
+    "audit_result",
+    "violated_gates",
+    "invariants"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "fkg-v20-order633-v2"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["FAIL", "GATE_VIOLATION", "TEST_ALERT"]
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "timestamp_t_nenn": {
+      "type": "string",
+      "pattern": "^0000-00-[0-9]{3}, [0-9]{2}:[0-9]{2}:[0-9]{2} Uhr$"
+    },
+    "scaling_mode": {
+      "type": "object",
+      "required": ["id", "plane", "factor"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["NUCLEAR_EP", "TELLURIC_FL_SEK"]
+        },
+        "plane": {
+          "type": "string",
+          "enum": ["NUCLEAR_METROLOGY", "TELLURIC_RESONANCE"]
+        },
+        "factor": {
+          "type": "number"
+        },
+        "ep_percent": {
+          "type": "number",
+          "const": 0.127111
+        }
+      }
+    },
+    "audit_result": {
+      "type": "object",
+      "required": ["overall_status", "sha256_seal", "raw_outlier_count", "sample_count"],
+      "properties": {
+        "overall_status": {
+          "type": "string",
+          "enum": ["PASS", "FAIL"]
+        },
+        "sha256_seal": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "raw_outlier_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_filename": {
+          "type": "string"
+        }
+      }
+    },
+    "violated_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate_id", "metric", "threshold", "measured_max", "unit"],
+        "properties": {
+          "gate_id": {
+            "type": "string",
+            "enum": ["GATE_1_BIPM", "GATE_2_TH229", "GATE_3_MSDR"]
+          },
+          "metric": {
+            "type": "string"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "measured_max": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "object",
+      "required": [
+        "msdr_limit_rad",
+        "causal_fidelity_norm_pct",
+        "causal_fidelity_exact_pct",
+        "gelman_rubin_r_hat",
+        "f_bulk_hz",
+        "f_schumann_hz",
+        "f_sync_buffer_hz",
+        "t_bony_sec",
+        "e_fl298_mev",
+        "e_th229_soll_vac_ev",
+        "e_th229_lab_ev",
+        "t_iso_k",
+        "doi_reference"
+      ],
+      "properties": {
+        "msdr_limit_rad": { "type": "number", "const": 1.1273 },
+        "causal_fidelity_norm_pct": { "type": "number", "const": 99.873 },
+        "causal_fidelity_exact_pct": { "type": "number", "const": 99.872889 },
+        "gelman_rubin_r_hat": { "type": "number", "const": 0.0097 },
+        "f_bulk_hz": { "type": "number", "const": 7.5 },
+        "f_schumann_hz": { "type": "number", "const": 7.83 },
+        "f_sync_buffer_hz": { "type": "number", "const": 0.33 },
+        "t_bony_sec": { "type": "number", "const": 26.0 },
+        "e_fl298_mev": { "type": "number", "const": 3.773 },
+        "e_th229_soll_vac_ev": { "type": "number", "const": 8.289 },
+        "e_th229_lab_ev": { "type": "number", "const": 8.355733 },
+        "t_iso_k": { "type": "number", "const": 196.0 },
+        "doi_reference": { "type": "string", "const": "10.5281/zenodo.25027571" }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<!-- In app/src/main/AndroidManifest.xml einfügen -->
+
+<!-- Optional für automatische Re-Synchronisation nach Geräte-Neustart -->
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+<!-- Innerhalb von <application> ... </application> einfügen -->
+<receiver
+    android:name=".UntLcWidgetProvider"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+    </intent-filter>
+    <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/unt_lc_widget_info" />
+</receiver>

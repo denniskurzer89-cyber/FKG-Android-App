@@ -344,7 +344,7 @@ fun FleroviumResonanceCanvas(
 }
 
 /**
- * Thorium-229 Kernisomer-Resonanzkurve um 8.338 eV
+ * Thorium-229 Kernisomer-Resonanzkurve um 8,289000 eV (Order-633 Sollwert)
  */
 @Composable
 fun ThoriumResonanceCanvas(
@@ -407,7 +407,7 @@ fun ThoriumResonanceCanvas(
         }
 
         Text(
-            text = "Kernuhr-Peak: 8.338 eV (²²⁹Th)",
+            text = "Kernuhr-Soll: 8,289000 eV (²²⁹Th • 196 K → 8,355733 eV)",
             modifier = Modifier.align(Alignment.TopStart),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = JetBrainsMonoFontFamily,

@@ -15,6 +15,11 @@ import com.example.model.NennzeitClockCalculator
 import com.example.model.NennzeitSnapshot
 import com.example.model.OntologyTerm
 import com.example.repository.OraMasterRegisterRepository
+import com.example.untlcwidget.ScalingMode
+import com.example.untlcwidget.UntLcCalculator
+import com.example.untlcwidget.security.FkgSignedHeaders
+import com.example.untlcwidget.security.FkgWebhookHmac
+import com.example.untlcwidget.security.FkgWebhookSecretStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +27,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.sin
 
 enum class FktTab {
@@ -54,6 +65,11 @@ data class FktUiState(
     val isRegisterLoading: Boolean = true,
     val animationTick: Double = 0.0,
     val isSimulationActive: Boolean = true,
+    val scalingMode: ScalingMode = ScalingMode.NUCLEAR_EP,
+    val hasWebhookSecret: Boolean = false,
+    val lastSignedHeaders: FkgSignedHeaders? = null,
+    val lastSignedPayloadJson: String? = null,
+    val lastWebhookVerifyResult: Boolean? = null,
     val userNotification: String? = null
 ) {
     val filteredRegisterEntries: List<FkgWerkEntry> get() {
@@ -97,6 +113,7 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<FktUiState> = _uiState.asStateFlow()
 
     init {
+        _uiState.update { it.copy(hasWebhookSecret = FkgWebhookSecretStore.hasSecret(application.applicationContext)) }
         startNennzeitAndPhaseOscillator()
         loadRegisterEntries()
     }
@@ -105,11 +122,12 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             var timeStep = 0.0
             while (isActive) {
-                delay(60L) // Hochpräziser 60ms-Tick für flüssige Nennzeit & Wellen
-                timeStep += 0.06
-                val snapshot = NennzeitClockCalculator.calculate()
+                delay(120L) // Gleichmäßiger Takt für Nennzeit & Wellen-Phasenraum
+                timeStep += 0.12
+                val activeMode = _uiState.value.scalingMode
+                val snapshot = NennzeitClockCalculator.calculate(scalingMode = activeMode)
                 val currentMsdr = _uiState.value.bulkState.msdrValue
-                val microFluctuation = 0.00015 * sin(2.0 * Math.PI * 7.50 * timeStep)
+                val microFluctuation = 0.00012 * sin(2.0 * Math.PI * 7.50 * timeStep)
 
                 _uiState.update { state ->
                     state.copy(
@@ -175,7 +193,11 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
                     allRegisterEntries = entries,
                     isCustomCsvActive = false,
                     isRegisterLoading = false,
-                    userNotification = "ORA Master-Register auf 735 Standard-Werke zurückgesetzt"
+                    userNotification = if (entries.isEmpty()) {
+                        "Kein internes Register vorhanden – bitte CSV einlesen"
+                    } else {
+                        "ORA Master-Register auf ${entries.size} Standard-Werke zurückgesetzt"
+                    }
                 )
             }
         }
@@ -297,5 +319,147 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
     fun executeFullAudit() {
         val report = FktPhysicsEngine.performCausalAudit(_uiState.value.bulkState)
         _uiState.update { it.copy(currentAuditReport = report) }
+    }
+
+    fun toggleScalingMode() {
+        _uiState.update { state ->
+            val nextMode = if (state.scalingMode == ScalingMode.NUCLEAR_EP) {
+                ScalingMode.TELLURIC_FL_SEK
+            } else {
+                ScalingMode.NUCLEAR_EP
+            }
+            state.copy(
+                scalingMode = nextMode,
+                nennzeitSnapshot = NennzeitClockCalculator.calculate(scalingMode = nextMode)
+            )
+        }
+    }
+
+    fun setScalingMode(mode: ScalingMode) {
+        _uiState.update { state ->
+            state.copy(
+                scalingMode = mode,
+                nennzeitSnapshot = NennzeitClockCalculator.calculate(scalingMode = mode)
+            )
+        }
+    }
+
+    fun saveWebhookSecret(secret: String) {
+        val ctx = getApplication<Application>().applicationContext
+        val result = FkgWebhookSecretStore.saveSecret(ctx, secret)
+        if (result.isSuccess) {
+            val has = FkgWebhookSecretStore.hasSecret(ctx)
+            _uiState.update {
+                it.copy(
+                    hasWebhookSecret = has,
+                    lastSignedHeaders = null,
+                    lastSignedPayloadJson = null,
+                    lastWebhookVerifyResult = null,
+                    userNotification = if (has) {
+                        "HMAC-Schlüssel verschlüsselt hinterlegt"
+                    } else {
+                        "HMAC-Schlüssel entfernt"
+                    }
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(userNotification = "Schlüsselspeicher nicht verfügbar")
+            }
+        }
+    }
+
+    fun clearWebhookSecret() {
+        val ctx = getApplication<Application>().applicationContext
+        FkgWebhookSecretStore.clearSecret(ctx)
+        _uiState.update {
+            it.copy(
+                hasWebhookSecret = false,
+                lastSignedHeaders = null,
+                lastSignedPayloadJson = null,
+                lastWebhookVerifyResult = null,
+                userNotification = "HMAC-Schlüssel entfernt"
+            )
+        }
+    }
+
+    fun signOrder633WebhookSample() {
+        val ctx = getApplication<Application>().applicationContext
+        val secretBytes = FkgWebhookSecretStore.loadSecretBytes(ctx)
+        if (secretBytes == null) {
+            _uiState.update {
+                it.copy(userNotification = "Bitte zuerst ein HMAC-Geheimnis speichern")
+            }
+            return
+        }
+
+        val nowMs = System.currentTimeMillis()
+        val nowSec = nowMs / 1000L
+        val mode = _uiState.value.scalingMode
+        val untState = UntLcCalculator.compute(nowMs, mode)
+        val utcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        val utcIso = utcFmt.format(Date(nowMs))
+        val modePlane = if (mode == ScalingMode.NUCLEAR_EP) "NUCLEAR_METROLOGY" else "TELLURIC_RESONANCE"
+        val factor = if (mode == ScalingMode.NUCLEAR_EP) {
+            1.0 - UntLcCalculator.ENTROPY_BUFFER_EP
+        } else {
+            UntLcCalculator.FL_SEK_FACTOR
+        }
+
+        val digestInput = "FKG_V20_O633_${untState.nennzeitFormatted}_${mode.name}_$nowSec"
+        val sha256Seal = MessageDigest.getInstance("SHA-256")
+            .digest(digestInput.toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+        val rawPayload = buildString {
+            append("{")
+            append("\"schema_version\":\"fkg-v20-order633-v2\",")
+            append("\"event_type\":\"TEST_ALERT\",")
+            append("\"timestamp_utc\":\"$utcIso\",")
+            append("\"timestamp_t_nenn\":\"${untState.nennzeitFormatted}\",")
+            append("\"scaling_mode\":{\"id\":\"${mode.name}\",\"plane\":\"$modePlane\",\"factor\":$factor,\"ep_percent\":0.127111},")
+            append("\"audit_result\":{\"overall_status\":\"PASS\",\"sha256_seal\":\"$sha256Seal\",\"raw_outlier_count\":0,\"sample_count\":1135059400},")
+            append("\"violated_gates\":[],")
+            append("\"invariants\":{")
+            append("\"msdr_limit_rad\":1.1273,")
+            append("\"causal_fidelity_norm_pct\":99.873,")
+            append("\"causal_fidelity_exact_pct\":99.872889,")
+            append("\"gelman_rubin_r_hat\":0.0097,")
+            append("\"f_bulk_hz\":7.5,")
+            append("\"f_schumann_hz\":7.83,")
+            append("\"f_sync_buffer_hz\":0.33,")
+            append("\"t_bony_sec\":26.0,")
+            append("\"e_fl298_mev\":3.773,")
+            append("\"e_th229_soll_vac_ev\":8.289,")
+            append("\"e_th229_lab_ev\":8.355733,")
+            append("\"t_iso_k\":196.0,")
+            append("\"doi_reference\":\"10.5281/zenodo.25027571\"")
+            append("}}")
+        }
+
+        val rawBytes = rawPayload.toByteArray(StandardCharsets.UTF_8)
+        val headers = FkgWebhookHmac.sign(rawBytes, secretBytes, nowSec)
+        val verified = FkgWebhookHmac.verify(
+            rawBody = rawBytes,
+            signatureHeader = headers.signature256,
+            timestampHeader = headers.timestamp,
+            secret = secretBytes,
+            nowEpochSec = nowSec
+        )
+
+        _uiState.update {
+            it.copy(
+                lastSignedHeaders = headers,
+                lastSignedPayloadJson = rawPayload,
+                lastWebhookVerifyResult = verified,
+                userNotification = if (verified) {
+                    "Order-633-v2-Botschaft signiert & verifiziert"
+                } else {
+                    "Signatur-Prüfung fehlgeschlagen"
+                }
+            )
+        }
     }
 }

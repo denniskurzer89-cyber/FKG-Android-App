@@ -104,7 +104,7 @@ fun McmcInferenceScreen(
                             border = androidx.compose.foundation.BorderStroke(1.dp, ResonanceGreen.copy(alpha = 0.6f))
                         ) {
                             Text(
-                                text = "R̂ = 1.002",
+                                text = "R̂ = 0,009700",
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
@@ -176,8 +176,8 @@ fun McmcInferenceScreen(
                     ) {
                         McmcMetricBadge(
                             title = "GELMAN-RUBIN R̂",
-                            value = "1.002",
-                            sub = "Perfekt konvergiert (< 1.05)",
+                            value = "0,009700",
+                            sub = "Deep Lock • 7,80 Sigma",
                             color = QuantumCyan,
                             modifier = Modifier.weight(1f)
                         )

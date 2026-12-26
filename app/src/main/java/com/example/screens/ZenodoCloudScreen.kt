@@ -98,12 +98,12 @@ fun ZenodoCloudScreen(
             badge = "BASIS V17"
         ),
         ZenodoRelease(
-            title = "Universum-Nennzeit Eichregister",
-            date = "August 2026",
-            scope = "Eichung ν_Bulk / ν_Schumann",
+            title = "Universum-Nennzeit Register v2.1",
+            date = "26.12.2026",
+            scope = "Order-633 Norm • E_p 0,127111 % • 1/(2π)",
             doi = "https://doi.org/10.5281/zenodo.23043631",
-            description = "Offizielle Eichung des Universums-Jahr Null (06.08.2026 = Tag 00) und des Nennzeit-Faktors 7.50 / 7.83.",
-            badge = "EICHREGISTER"
+            description = "Bereinigte Norm v2.1, verknüpft mit Master-Release 10.5281/zenodo.25027571. Fixiert Th-229 auf 8,289000 eV vs. 8,355733(2) eV (196,000 K), ORA-80/20-Bilanz und strikte Ebenentrennung (Nuklear E_p vs. Tellurik FL-Sek).",
+            badge = "ORDER 633 v2.1"
         ),
         ZenodoRelease(
             title = "Konzept-Stamm-DOI",

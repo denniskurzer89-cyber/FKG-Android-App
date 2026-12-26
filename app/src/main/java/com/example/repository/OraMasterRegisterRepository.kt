@@ -20,10 +20,11 @@ class OraMasterRegisterRepository(private val context: Context) {
         val inputStream: InputStream = if (customFile.exists() && customFile.length() > 0) {
             customFile.inputStream()
         } else {
-            context.assets.open(bundledAssetFileName)
+            runCatching { context.assets.open(bundledAssetFileName) }.getOrNull()
+                ?: return@withContext emptyList()
         }
 
-        parseCsv(inputStream)
+        inputStream.use { parseCsv(it) }
     }
 
     suspend fun importCsvFromUri(uri: Uri): Result<Int> = withContext(Dispatchers.IO) {
@@ -52,8 +53,9 @@ class OraMasterRegisterRepository(private val context: Context) {
         if (customFile.exists()) {
             customFile.delete()
         }
-        val stream = context.assets.open(bundledAssetFileName)
-        parseCsv(stream)
+        val stream = runCatching { context.assets.open(bundledAssetFileName) }.getOrNull()
+            ?: return@withContext emptyList()
+        stream.use { parseCsv(it) }
     }
 
     fun isCustomFileActive(): Boolean {

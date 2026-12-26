@@ -1,5 +1,6 @@
 package com.example.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -37,10 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.components.FktHeroHeader
 import com.example.components.FleroviumResonanceCanvas
 import com.example.components.HurstBendingWaveCanvas
@@ -127,7 +132,7 @@ fun DashboardScreen(
                         border = androidx.compose.foundation.BorderStroke(1.dp, QuantumCyan.copy(alpha = 0.5f))
                     ) {
                         Text(
-                            text = "Causal Fidelity: ${String.format("%.3f", bulk.causalFidelityPercent)}%",
+                            text = "F_c: ${String.format("%.6f", bulk.causalFidelityPercent)}%",
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
@@ -138,24 +143,24 @@ fun DashboardScreen(
                     }
                 }
 
-                // Grid für Kernmetriken der FKG V20
+                // Grid für Kernmetriken der FKG V20 (Order-633-Präzision)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricMiniCard(
                         title = "m S d R WERT",
-                        value = "${String.format("%.4f", bulk.msdrValue)}",
-                        unit = "m S d R",
+                        value = String.format("%.6f", bulk.msdrValue),
+                        unit = "rad",
                         subtitle = "metrische Stabilität der Raumzeit",
                         accentColor = QuantumCyan,
                         modifier = Modifier.weight(1f)
                     )
                     MetricMiniCard(
                         title = "FLEROVIUM-298",
-                        value = "${String.format("%.3f", bulk.fleroviumEnergyMev)}",
+                        value = String.format("%.6f", bulk.fleroviumEnergyMev),
                         unit = "MeV",
-                        subtitle = "Subatomarer Ankerpunkt",
+                        subtitle = "Quadrupol-Ankerpunkt",
                         accentColor = FleroviumAmber,
                         modifier = Modifier.weight(1f)
                     )
@@ -166,18 +171,18 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricMiniCard(
-                        title = "THORIUM-229 KERNUHR",
-                        value = "${String.format("%.3f", bulk.thoriumEnergyEv)}",
+                        title = "THORIUM-229 SOLL",
+                        value = String.format("%.6f", bulk.thoriumEnergyEv),
                         unit = "eV",
-                        subtitle = "Zeitdifferenz-Standard",
+                        subtitle = "196 K → 8,355733 eV",
                         accentColor = ResonanceGreen,
                         modifier = Modifier.weight(1f)
                     )
                     MetricMiniCard(
-                        title = "HURST-EXPONENT",
-                        value = "H = ${String.format("%.2f", bulk.hurstExponent)}",
-                        unit = "Biegewelle",
-                        subtitle = "Deterministische Membran",
+                        title = "MCMC DEEP LOCK",
+                        value = "R̂ = 0,009700",
+                        unit = "7,80 σ",
+                        subtitle = "1,135 Mrd. Samples",
                         accentColor = BulkPhaseViolet,
                         modifier = Modifier.weight(1f)
                     )
@@ -189,21 +194,120 @@ fun DashboardScreen(
                 ) {
                     MetricMiniCard(
                         title = "KONTINUUMS-TAKT",
-                        value = "7.50 / 7.83",
+                        value = "7,50 / 7,83",
                         unit = "Hz",
-                        subtitle = "Bulk + Schumann Schwebung",
+                        subtitle = "Sync 0,330000 Hz • Bony 26 s",
                         accentColor = QuantumCyan,
                         modifier = Modifier.weight(1f)
                     )
                     MetricMiniCard(
-                        title = "MYON-ANKER (g-2)",
-                        value = "Δa = 2.49e-9",
-                        unit = "Bulk-Kopplung",
-                        subtitle = "Kausale Anomaliereparatur",
+                        title = "ENTROPIE-PUFFER",
+                        value = "0,127111",
+                        unit = "% E_p",
+                        subtitle = "1/(2π) aus 0,798649 %",
                         accentColor = FleroviumAmber,
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+        }
+
+        // ORA-80/20-Dreikanal-Bilanz & Order-633-Referenzgrafiken
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("ora_80_20_balance_card"),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = CardDefaults.outlinedCardBorder()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "ORA-80/20-Dreikanal-Bilanz (E R Y Q-Axiomatik)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+
+                Text(
+                    text = "E_p = (0,066733 eV / 8,355733 eV) / (2π) = 0,127109 %  •  MCMC-Ist: 0,12711108 %  •  Norm: 0,127111 %",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        color = QuantumCyan,
+                        fontSize = 10.sp
+                    )
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Thermisch-Kinetisches Relief", style = MaterialTheme.typography.labelSmall)
+                        Text("80,000000 %", style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily, color = FleroviumAmber, fontWeight = FontWeight.Bold))
+                    }
+                    LinearProgressIndicator(
+                        progress = { 0.80f },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                        color = FleroviumAmber,
+                        trackColor = MetricBorder
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Lossless Bulk-Export (ΔS ≡ 0)", style = MaterialTheme.typography.labelSmall)
+                        Text("19,872889 %", style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily, color = QuantumCyan, fontWeight = FontWeight.Bold))
+                    }
+                    LinearProgressIndicator(
+                        progress = { 0.198729f },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                        color = QuantumCyan,
+                        trackColor = MetricBorder
+                    )
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Isentropischer Entropie-Puffer E_p", style = MaterialTheme.typography.labelSmall)
+                        Text("0,127111 %", style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily, color = ResonanceGreen, fontWeight = FontWeight.Bold))
+                    }
+                    LinearProgressIndicator(
+                        progress = { 0.015f },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                        color = ResonanceGreen,
+                        trackColor = MetricBorder
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Order-633 Ebenentrennung Q1 2027 (Nuklear E_p vs. Tellurik FL-Sek)",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+                Image(
+                    painter = painterResource(id = R.drawable.chart_mcmc_dual_scaling),
+                    contentDescription = "Order-633 Ebenentrennung Q1 2027 Diagramm: Nukleare E_p-Norm versus tellurische FL-Sek-Skalierung",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White),
+                    contentScale = ContentScale.FillWidth
+                )
+
+                Text(
+                    text = "Skalenkette Flerovium-298 → Thorium-229 → 7,500000 Hz Bulk & 1/(2π)-Transformation",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+                Image(
+                    painter = painterResource(id = R.drawable.chart_skalenkette_fl_th229),
+                    contentDescription = "Order-633 Skalenkette von 3,773000 MeV Flerovium-298 auf 8,289000 eV Thorium-229 und 7,500000 Hz Bulk",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White),
+                    contentScale = ContentScale.FillWidth
+                )
             }
         }
 
@@ -432,7 +536,7 @@ fun DashboardScreen(
                 ThoriumResonanceCanvas(currentEv = bulk.thoriumEnergyEv)
 
                 Text(
-                    text = "Die Kombination aus Flerovium-298 (subatomare Gitterkonstante der Materie bei 3,773 MeV) und Thorium-229 (8.338 eV Kernisomer) fixiert die Materie im Raumzeit-Gitter.",
+                    text = "Die Kombination aus Flerovium-298 (Quadrupol-Anker bei 3,773000 MeV) und Thorium-229 (Sollwert 8,289000 eV vs. Reallabor 8,355733 eV bei 196,000 K) fixiert die Materie im Raumzeit-Gitter und liefert über 1/(2π) exakt E_p = 0,127111 %.",
                     style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }

@@ -17,7 +17,7 @@
     <string name="msdr_title">m S d R (metrische Stabilität der Raumzeit)</string>
     <string name="msdr_reference">1.1273 m S d R</string>
     <string name="flerovium_anchor">Flerovium-298 (3,773 MeV)</string>
-    <string name="thorium_anchor">Thorium-229 Kernuhr (8.338 eV)</string>
+    <string name="thorium_anchor">Thorium-229 Kernuhr (8,289000 eV)</string>
     <string name="myon_anchor">Myon g-2 Kausalanker (Δa_μ)</string>
     <string name="hurst_label">Hurst-Exponent H = 0.72</string>
     <string name="bulk_pressure_title">Kurzer-Prinzip (K∞)</string>
