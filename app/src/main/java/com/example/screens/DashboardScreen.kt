@@ -311,6 +311,67 @@ fun DashboardScreen(
             }
         }
 
+        // Kompakte Vorschau der S² K-FEM Weltkarte (5 Kontinentalknoten)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("kfem_preview_card"),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, QuantumCyan.copy(alpha = 0.45f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "S² K-FEM Weltkarte (5 Knoten)",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "m S d R: 1,127300 rad",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            color = FleroviumAmber
+                        )
+                    )
+                }
+
+                Image(
+                    painter = painterResource(id = R.drawable.kfem_3d_bran_weltkarte),
+                    contentDescription = "Vorschau der sphärischen K-FEM 3D-Bran Weltkarte mit fünf Kontinentalknoten",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White),
+                    contentScale = ContentScale.FillWidth
+                )
+
+                Text(
+                    text = "Sphärische Projektion (G.EDA, GE.BKB, NL.HGN, IU.ANMO, IU.KIP) mit 3,500000 km/s Rayleigh-Korrektur, 8633-Live-Bridge und Live-Aufnahme.",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+
+                OutlinedButton(
+                    onClick = { viewModel.selectTab(FktTab.KFEM_LIVE) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("open_kfem_live_button"),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("K-FEM Live-Ansicht öffnen", fontWeight = FontWeight.Bold, color = QuantumCyan)
+                }
+            }
+        }
+
         // Live 7.50 Hz Phasenverriegelung & Schumann Beat
         Card(
             modifier = Modifier

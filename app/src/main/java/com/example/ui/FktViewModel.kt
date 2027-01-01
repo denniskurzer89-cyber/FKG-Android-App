@@ -5,6 +5,14 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.engine.FktPhysicsEngine
+import com.example.kfem.BonyPulseSeismicClient
+import com.example.kfem.EphemerisRow
+import com.example.kfem.KfemFieldSnapshot
+import com.example.kfem.KfemLiveBridgeClient
+import com.example.kfem.KfemLocalFallback
+import com.example.kfem.LiveRecorder
+import com.example.kfem.March2027DriftRow
+import com.example.kfem.Order633DatasetsRepository
 import com.example.model.AuditReport
 import com.example.model.EryqCalculationResult
 import com.example.model.EryqParameters
@@ -20,6 +28,7 @@ import com.example.untlcwidget.UntLcCalculator
 import com.example.untlcwidget.security.FkgSignedHeaders
 import com.example.untlcwidget.security.FkgWebhookHmac
 import com.example.untlcwidget.security.FkgWebhookSecretStore
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +46,7 @@ import kotlin.math.sin
 
 enum class FktTab {
     DASHBOARD,
+    KFEM_LIVE,
     REGISTER,
     ERYQ_CALCULATOR,
     ZENODO_CLOUD,
@@ -70,6 +80,21 @@ data class FktUiState(
     val lastSignedHeaders: FkgSignedHeaders? = null,
     val lastSignedPayloadJson: String? = null,
     val lastWebhookVerifyResult: Boolean? = null,
+    val kfemField: KfemFieldSnapshot = KfemLocalFallback.solveFallback(
+        nodes = BonyPulseSeismicClient.evaluateAllContinentalNodes(),
+        bridgeDataUtcIso = "-",
+        modeLabel = "offline"
+    ),
+    val bridgeUrl: String = KfemLiveBridgeClient.DEFAULT_BRIDGE_URL,
+    val isBridgeLoading: Boolean = false,
+    val bridgeError: String? = null,
+    val isRecording: Boolean = false,
+    val recordingIntervalMs: Long = 1000L,
+    val recordedSampleCount: Int = 0,
+    val pendingRecordingExportJson: String? = null,
+    val pendingRecordingFilename: String? = null,
+    val march2027Rows: List<March2027DriftRow> = emptyList(),
+    val ephemerisRows: List<EphemerisRow> = emptyList(),
     val userNotification: String? = null
 ) {
     val filteredRegisterEntries: List<FkgWerkEntry> get() {
@@ -109,6 +134,8 @@ data class FktUiState(
 class FktViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = OraMasterRegisterRepository(application.applicationContext)
+    private val liveRecorder = LiveRecorder()
+    private var recordingJob: Job? = null
     private val _uiState = MutableStateFlow(FktUiState())
     val uiState: StateFlow<FktUiState> = _uiState.asStateFlow()
 
@@ -116,6 +143,21 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(hasWebhookSecret = FkgWebhookSecretStore.hasSecret(application.applicationContext)) }
         startNennzeitAndPhaseOscillator()
         loadRegisterEntries()
+        loadOrder633Datasets()
+    }
+
+    private fun loadOrder633Datasets() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>().applicationContext
+            val march = Order633DatasetsRepository.loadMarch2027Drift(ctx)
+            val eph = Order633DatasetsRepository.loadEphemeris2026_2027(ctx)
+            _uiState.update {
+                it.copy(
+                    march2027Rows = march,
+                    ephemerisRows = eph
+                )
+            }
+        }
     }
 
     private fun startNennzeitAndPhaseOscillator() {
@@ -233,6 +275,165 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissNotification() {
         _uiState.update { it.copy(userNotification = null) }
+    }
+
+    fun notifyUser(message: String) {
+        _uiState.update { it.copy(userNotification = message) }
+    }
+
+    fun updateBridgeUrl(url: String) {
+        _uiState.update { it.copy(bridgeUrl = url, bridgeError = null) }
+    }
+
+    fun fetchFromLiveBridge(forceRefresh: Boolean = false) {
+        val url = _uiState.value.bridgeUrl.trim()
+        if (!KfemLiveBridgeClient.isValidBridgeBaseUrl(url)) {
+            _uiState.update {
+                it.copy(
+                    bridgeError = "Ungültige Bridge-Adresse (nur http/https mit Host erlaubt).",
+                    userNotification = "Ungültige Bridge-Adresse"
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBridgeLoading = true, bridgeError = null) }
+            val result = KfemLiveBridgeClient.fetchLiveField(baseUrl = url, forceRefresh = forceRefresh)
+            result.onSuccess { snapshot ->
+                _uiState.update {
+                    it.copy(
+                        kfemField = snapshot,
+                        isBridgeLoading = false,
+                        bridgeError = null,
+                        userNotification = "8633 Live-Bridge synchronisiert (${snapshot.activeNodesCount}/${snapshot.totalNodesCount})"
+                    )
+                }
+            }.onFailure { err ->
+                val offlineNodes = BonyPulseSeismicClient.evaluateAllContinentalNodes()
+                val fallback = KfemLocalFallback.solveFallback(
+                    nodes = offlineNodes,
+                    bridgeDataUtcIso = utcIsoNow(),
+                    modeLabel = "offline"
+                )
+                _uiState.update {
+                    it.copy(
+                        kfemField = fallback,
+                        isBridgeLoading = false,
+                        bridgeError = "${err.message ?: "Bridge nicht erreichbar"} – lokaler Offline-Fallback aktiv.",
+                        userNotification = "Bridge nicht erreichbar – lokaler Fallback aktiv"
+                    )
+                }
+            }
+        }
+    }
+
+    fun runLocalKfemSimulation(bulkShiftRad: Double = 0.0005) {
+        val nowMs = System.currentTimeMillis()
+        val windows = BonyPulseSeismicClient.buildDeterministicSimulationWindows(
+            bulkShiftRad = bulkShiftRad,
+            nowUtcMs = nowMs
+        )
+        val evaluated = BonyPulseSeismicClient.evaluateAllContinentalNodes(
+            windowsByNodeId = windows,
+            nowUtcMs = nowMs
+        )
+        val snapshot = KfemLocalFallback.solveFallback(
+            nodes = evaluated,
+            bridgeDataUtcIso = utcIsoNow(nowMs),
+            modeLabel = "simulate"
+        )
+        _uiState.update {
+            it.copy(
+                kfemField = snapshot,
+                bridgeError = null,
+                userNotification = "Lokale 5-Knoten-Simulation (${String.format(Locale.GERMANY, "%.4f", bulkShiftRad)} rad) berechnet"
+            )
+        }
+    }
+
+    fun resetKfemOffline() {
+        val nowMs = System.currentTimeMillis()
+        val nodes = BonyPulseSeismicClient.evaluateAllContinentalNodes(nowUtcMs = nowMs)
+        val fallback = KfemLocalFallback.solveFallback(
+            nodes = nodes,
+            bridgeDataUtcIso = utcIsoNow(nowMs),
+            modeLabel = "offline"
+        )
+        _uiState.update {
+            it.copy(
+                kfemField = fallback,
+                bridgeError = null,
+                userNotification = "Offline-Fallback aktiv"
+            )
+        }
+    }
+
+    fun setRecordingInterval(intervalMs: Long) {
+        if (!_uiState.value.isRecording) {
+            _uiState.update { it.copy(recordingIntervalMs = intervalMs) }
+        }
+    }
+
+    fun toggleRecording() {
+        if (_uiState.value.isRecording) {
+            recordingJob?.cancel()
+            recordingJob = null
+            _uiState.update {
+                it.copy(
+                    isRecording = false,
+                    recordedSampleCount = liveRecorder.sampleCount(),
+                    userNotification = "Live-Aufnahme beendet (${liveRecorder.sampleCount()} Messpunkte)"
+                )
+            }
+        } else {
+            val interval = _uiState.value.recordingIntervalMs
+            liveRecorder.start(interval, _uiState.value.scalingMode)
+            _uiState.update {
+                it.copy(
+                    isRecording = true,
+                    recordedSampleCount = 0,
+                    userNotification = "Live-Aufnahme gestartet (${interval} ms)"
+                )
+            }
+            recordingJob?.cancel()
+            recordingJob = viewModelScope.launch {
+                while (isActive) {
+                    val snap = _uiState.value
+                    liveRecorder.record(snap.nennzeitSnapshot, snap.kfemField)
+                    _uiState.update { it.copy(recordedSampleCount = liveRecorder.sampleCount()) }
+                    delay(interval)
+                }
+            }
+        }
+    }
+
+    fun prepareRecordingExport() {
+        if (liveRecorder.sampleCount() <= 0) return
+        val json = liveRecorder.exportJson()
+        val filename = liveRecorder.suggestedFilename()
+        _uiState.update {
+            it.copy(
+                pendingRecordingExportJson = json,
+                pendingRecordingFilename = filename
+            )
+        }
+    }
+
+    fun consumePendingRecordingExport() {
+        _uiState.update {
+            it.copy(
+                pendingRecordingExportJson = null,
+                pendingRecordingFilename = null
+            )
+        }
+    }
+
+    private fun utcIsoNow(epochMs: Long = System.currentTimeMillis()): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        return fmt.format(Date(epochMs))
     }
 
     fun updateEryqParameters(params: EryqParameters) {
@@ -397,46 +598,28 @@ class FktViewModel(application: Application) : AndroidViewModel(application) {
         val nowSec = nowMs / 1000L
         val mode = _uiState.value.scalingMode
         val untState = UntLcCalculator.compute(nowMs, mode)
-        val utcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-        val utcIso = utcFmt.format(Date(nowMs))
+        val utcIso = utcIsoNow(nowMs)
         val modePlane = if (mode == ScalingMode.NUCLEAR_EP) "NUCLEAR_METROLOGY" else "TELLURIC_RESONANCE"
-        val factor = if (mode == ScalingMode.NUCLEAR_EP) {
-            1.0 - UntLcCalculator.ENTROPY_BUFFER_EP
-        } else {
-            UntLcCalculator.FL_SEK_FACTOR
-        }
+        val msdrVal = _uiState.value.bulkState.msdrValue
+        val gateStatus = if (msdrVal <= BonyPulseSeismicClient.M_SDR_LIMIT_RAD) "PASS" else "FAIL"
+        val msdrRounded = String.format(Locale.US, "%.6f", msdrVal).trimEnd('0').trimEnd('.')
 
-        val digestInput = "FKG_V20_O633_${untState.nennzeitFormatted}_${mode.name}_$nowSec"
-        val sha256Seal = MessageDigest.getInstance("SHA-256")
+        val digestInput = "FKG_V20_O633_${untState.nennzeitFormatted}_${modePlane}_$nowSec"
+        val sha256Checksum = MessageDigest.getInstance("SHA-256")
             .digest(digestInput.toByteArray(StandardCharsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
 
         val rawPayload = buildString {
             append("{")
             append("\"schema_version\":\"fkg-v20-order633-v2\",")
-            append("\"event_type\":\"TEST_ALERT\",")
-            append("\"timestamp_utc\":\"$utcIso\",")
-            append("\"timestamp_t_nenn\":\"${untState.nennzeitFormatted}\",")
-            append("\"scaling_mode\":{\"id\":\"${mode.name}\",\"plane\":\"$modePlane\",\"factor\":$factor,\"ep_percent\":0.127111},")
-            append("\"audit_result\":{\"overall_status\":\"PASS\",\"sha256_seal\":\"$sha256Seal\",\"raw_outlier_count\":0,\"sample_count\":1135059400},")
-            append("\"violated_gates\":[],")
-            append("\"invariants\":{")
-            append("\"msdr_limit_rad\":1.1273,")
-            append("\"causal_fidelity_norm_pct\":99.873,")
-            append("\"causal_fidelity_exact_pct\":99.872889,")
-            append("\"gelman_rubin_r_hat\":0.0097,")
-            append("\"f_bulk_hz\":7.5,")
-            append("\"f_schumann_hz\":7.83,")
-            append("\"f_sync_buffer_hz\":0.33,")
-            append("\"t_bony_sec\":26.0,")
-            append("\"e_fl298_mev\":3.773,")
-            append("\"e_th229_soll_vac_ev\":8.289,")
-            append("\"e_th229_lab_ev\":8.355733,")
-            append("\"t_iso_k\":196.0,")
-            append("\"doi_reference\":\"10.5281/zenodo.25027571\"")
-            append("}}")
+            append("\"plane\":\"$modePlane\",")
+            append("\"utc_timestamp\":\"$utcIso\",")
+            append("\"t_nenn\":\"${untState.nennzeitFormatted}\",")
+            append("\"gate_status\":\"$gateStatus\",")
+            append("\"m_sdr_rad\":$msdrRounded,")
+            append("\"causal_fidelity_percent\":99.872889,")
+            append("\"sha256_checksum\":\"$sha256Checksum\"")
+            append("}")
         }
 
         val rawBytes = rawPayload.toByteArray(StandardCharsets.UTF_8)

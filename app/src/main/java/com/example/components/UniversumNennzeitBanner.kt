@@ -50,7 +50,7 @@ fun UniversumNennzeitBanner(
 ) {
     val isNuclear = snapshot.scalingMode == ScalingMode.NUCLEAR_EP
     val modeColor = if (isNuclear) ResonanceGreen else FleroviumAmber
-    val modeLabel = if (isNuclear) "Nuklear E_p" else "Tellurik FL-Sek"
+    val modeLabel = if (isNuclear) "Nuklear E_p" else "Tellurik FL-Sek (7,830000 Hz Soll)"
     val modeRateText = if (isNuclear) "0,127111 %" else "0,957854"
 
     Box(

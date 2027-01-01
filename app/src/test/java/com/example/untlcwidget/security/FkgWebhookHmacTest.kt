@@ -132,4 +132,27 @@ class FkgWebhookHmacTest {
             )
         )
     }
+
+    @Test
+    fun `sign und verify entsprechen dem verifizierten Q1-2027 Webhook-Vektor`() {
+        val q1Secret = "order633-test-secret-key".toByteArray(StandardCharsets.UTF_8)
+        val q1Timestamp = 1805068800L // 2027-03-15T00:00:00Z
+        val q1Payload =
+            """{"schema_version":"fkg-v20-order633-v2","plane":"NUCLEAR_METROLOGY","utc_timestamp":"2027-03-15T00:00:00Z","t_nenn":"0000-00-220, 16:27:52 Uhr","gate_status":"PASS","m_sdr_rad":1.1273,"causal_fidelity_percent":99.872889,"sha256_checksum":"e9faf32f24f57a6f11cd7745dc540f35df25b725549e1fc2020ee386a5a5278b"}"""
+        val q1Bytes = q1Payload.toByteArray(StandardCharsets.UTF_8)
+        val expectedSig = "sha256=f987b092791058450c74391535e8dd279ff6d37b219af109dafa4669c5aea4a7"
+
+        val headers = FkgWebhookHmac.sign(q1Bytes, q1Secret, q1Timestamp)
+        assertEquals(q1Timestamp.toString(), headers.timestamp)
+        assertEquals(expectedSig, headers.signature256)
+        assertTrue(
+            FkgWebhookHmac.verify(
+                rawBody = q1Bytes,
+                signatureHeader = expectedSig,
+                timestampHeader = q1Timestamp.toString(),
+                secret = q1Secret,
+                nowEpochSec = q1Timestamp
+            )
+        )
+    }
 }

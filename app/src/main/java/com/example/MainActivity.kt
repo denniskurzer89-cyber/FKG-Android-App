@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -55,6 +56,7 @@ import com.example.components.UniversumNennzeitBanner
 import com.example.screens.CausalAuditScreen
 import com.example.screens.DashboardScreen
 import com.example.screens.EryqCalculatorScreen
+import com.example.screens.KfemLiveScreen
 import com.example.screens.McmcInferenceScreen
 import com.example.screens.OntologyScreen
 import com.example.screens.OraRegisterScreen
@@ -112,6 +114,7 @@ fun FktAppRoot(
                         Text(
                             text = when (state.currentTab) {
                                 FktTab.DASHBOARD -> "FKG V20 REALLABOR"
+                                FktTab.KFEM_LIVE -> "K-FEM S² WELTKARTE"
                                 FktTab.REGISTER -> "ORA MASTER-REGISTER"
                                 FktTab.ERYQ_CALCULATOR -> "E R Y Q RECHNER"
                                 FktTab.ZENODO_CLOUD -> "ZENODO & CLOUD"
@@ -145,6 +148,24 @@ fun FktAppRoot(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = {
+                                if (state.currentTab == FktTab.SUBSTACK_ROADMAP) {
+                                    viewModel.selectTab(FktTab.DASHBOARD)
+                                } else {
+                                    viewModel.selectTab(FktTab.SUBSTACK_ROADMAP)
+                                }
+                            },
+                            modifier = Modifier.testTag("appbar_roadmap_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Article,
+                                contentDescription = "Substack & Roadmap",
+                                tint = if (state.currentTab == FktTab.SUBSTACK_ROADMAP) FleroviumAmber else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+
                         IconButton(
                             onClick = {
                                 if (state.currentTab == FktTab.ONTOLOGY) {
@@ -218,6 +239,33 @@ fun FktAppRoot(
                         unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     modifier = Modifier.testTag("nav_dashboard")
+                )
+
+                NavigationBarItem(
+                    selected = state.currentTab == FktTab.KFEM_LIVE,
+                    onClick = { viewModel.selectTab(FktTab.KFEM_LIVE) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Public,
+                            contentDescription = "K-FEM Weltkarte",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = "K-FEM",
+                            fontSize = 11.sp,
+                            fontWeight = if (state.currentTab == FktTab.KFEM_LIVE) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = CosmicBlack,
+                        selectedTextColor = QuantumCyan,
+                        indicatorColor = QuantumCyan,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.testTag("nav_kfem_live")
                 )
 
                 NavigationBarItem(
@@ -301,33 +349,6 @@ fun FktAppRoot(
                     ),
                     modifier = Modifier.testTag("nav_zenodo")
                 )
-
-                NavigationBarItem(
-                    selected = state.currentTab == FktTab.SUBSTACK_ROADMAP,
-                    onClick = { viewModel.selectTab(FktTab.SUBSTACK_ROADMAP) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Article,
-                            contentDescription = "Substack & Roadmap",
-                            modifier = Modifier.size(22.dp)
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = "Roadmap",
-                            fontSize = 11.sp,
-                            fontWeight = if (state.currentTab == FktTab.SUBSTACK_ROADMAP) FontWeight.Bold else FontWeight.Normal
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = CosmicBlack,
-                        selectedTextColor = QuantumCyan,
-                        indicatorColor = QuantumCyan,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.testTag("nav_substack")
-                )
             }
         }
     ) { innerPadding ->
@@ -353,6 +374,7 @@ fun FktAppRoot(
                 ) { targetTab ->
                     when (targetTab) {
                         FktTab.DASHBOARD -> DashboardScreen(state = state, viewModel = viewModel)
+                        FktTab.KFEM_LIVE -> KfemLiveScreen(state = state, viewModel = viewModel)
                         FktTab.REGISTER -> OraRegisterScreen(state = state, viewModel = viewModel)
                         FktTab.ERYQ_CALCULATOR -> EryqCalculatorScreen(state = state, viewModel = viewModel)
                         FktTab.ZENODO_CLOUD -> ZenodoCloudScreen()

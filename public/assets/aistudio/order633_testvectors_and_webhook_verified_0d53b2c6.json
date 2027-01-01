@@ -1,0 +1,88 @@
+{
+  "protocol": "fkg-v20-order633-v2",
+  "governance": "ORA Governance Order 633",
+  "verified_test_vectors": [
+    {
+      "id": "1_anchor",
+      "name": "Referenz-Anker (T=0)",
+      "utc_iso": "2026-08-06T19:24:30Z",
+      "local_de": "2026-08-06 21:24:30 MESZ",
+      "t_nenn_expected": "0000-00-000, 18:35:25 Uhr",
+      "t_nenn_computed": "0000-00-000, 18:35:25.000 Uhr",
+      "drift_nuclear_ep_s": 0.0,
+      "bony_cycle": "0/195",
+      "status": "PASS"
+    },
+    {
+      "id": "2_day_142",
+      "name": "Tageswechsel 0000-00-142",
+      "utc_iso": "2026-12-26T05:07:55Z",
+      "local_de": "2026-12-26 06:07:55 MEZ",
+      "t_nenn_expected": "0000-00-142, 00:00:00 Uhr",
+      "t_nenn_computed": "0000-00-142, 00:00:00.334 Uhr",
+      "drift_nuclear_ep_s": -15529.6657,
+      "bony_cycle": "37/195",
+      "status": "PASS"
+    },
+    {
+      "id": "3_q1_232",
+      "name": "Q1-Meilenstein 0000-00-232",
+      "utc_iso": "2027-03-26T07:52:52Z",
+      "local_de": "2027-03-26 08:52:52 MEZ",
+      "t_nenn_expected": "0000-00-232, 00:00:00 Uhr",
+      "t_nenn_computed": "0000-00-232, 00:00:00.603 Uhr",
+      "drift_nuclear_ep_s": -25426.3972,
+      "bony_cycle": "150/195",
+      "status": "PASS"
+    },
+    {
+      "id": "4a_mesz_before",
+      "name": "MESZ-Sprung (vorher)",
+      "utc_iso": "2027-03-28T00:59:59Z",
+      "local_de": "2027-03-28 01:59:59 MEZ",
+      "t_nenn_computed": "0000-00-233, 17:03:59.444 Uhr",
+      "drift_nuclear_ep_s": -25614.5558,
+      "bony_cycle": "22/195",
+      "status": "PASS"
+    },
+    {
+      "id": "4b_mesz_after",
+      "name": "MESZ-Sprung (nachher)",
+      "utc_iso": "2027-03-28T01:00:00Z",
+      "local_de": "2027-03-28 03:00:00 MESZ",
+      "t_nenn_computed": "0000-00-233, 17:04:00.443 Uhr",
+      "drift_nuclear_ep_s": -25614.5571,
+      "bony_cycle": "30/195",
+      "status": "PASS"
+    },
+    {
+      "id": "4c_day_234",
+      "name": "Tageswechsel 0000-00-234",
+      "utc_iso": "2027-03-28T07:56:32Z",
+      "local_de": "2027-03-28 09:56:32 MESZ",
+      "t_nenn_expected": "0000-00-234, 00:00:00 Uhr",
+      "t_nenn_computed": "0000-00-234, 00:00:00.675 Uhr",
+      "drift_nuclear_ep_s": -25646.3247,
+      "bony_cycle": "75/195",
+      "status": "PASS"
+    }
+  ],
+  "verified_webhook_example": {
+    "description": "Verifiziertes Q1-Stichtag-Payload (2027-03-15T00:00:00Z) gegen schema_fkg_v20_order633_v2.json",
+    "test_secret_only": "order633-test-secret-key",
+    "headers": {
+      "X-FKG-Timestamp": "1805068800",
+      "X-FKG-Signature-256": "sha256=f987b092791058450c74391535e8dd279ff6d37b219af109dafa4669c5aea4a7"
+    },
+    "payload": {
+      "schema_version": "fkg-v20-order633-v2",
+      "plane": "NUCLEAR_METROLOGY",
+      "utc_timestamp": "2027-03-15T00:00:00Z",
+      "t_nenn": "0000-00-220, 16:27:52 Uhr",
+      "gate_status": "PASS",
+      "m_sdr_rad": 1.1273,
+      "causal_fidelity_percent": 99.872889,
+      "sha256_checksum": "e9faf32f24f57a6f11cd7745dc540f35df25b725549e1fc2020ee386a5a5278b"
+    }
+  }
+}
